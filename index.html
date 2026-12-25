@@ -136,6 +136,31 @@
         flex-direction: column;
       }
     }
+    .eco-note {
+  margin-top: 20px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: var(--card-background);
+  color: var(--text-color);
+  font-size: 0.88rem;
+  line-height: 1.65;
+}
+
+.eco-note summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.eco-note p {
+  margin: 10px 0 0;
+}
+
+.eco-note small {
+  display: block;
+  margin-top: 8px;
+  opacity: 0.75;
+}
   </style>
 
   <script>
@@ -185,6 +210,28 @@
       <h2 id="dinner-heading">🍽 석식</h2>
       <ul id="dinner-list"></ul>
     </section>
+    <details class="eco-note">
+  <summary>디지털 탄소 절감 안내</summary>
+
+  <p>
+    웹사이트도 정보를 주고받고 화면에 표시하는 과정에서 에너지를 사용합니다.
+    데이터 전송을 줄이면 에너지 사용과 탄소 배출을 낮추는 데 도움이 됩니다.
+  </p>
+
+  <p>
+    이 사이트는 급식 정보를 불러오는 요청을 줄여,
+    사용자가 불필요한 데이터 요청 없이 사이트를 이용할 수 있도록 개선했습니다.
+  </p>
+
+  <p>
+    월 1만 회 방문을 가정한 연간 탄소 배출 추정치는
+    구버전 약 0.18kg에서 최적화 후 약 0.02kg CO₂e로 낮아졌습니다.
+  </p>
+
+  <small>
+    ※ 탄소 배출량은 Website Carbon 계산기를 통해 추정했습니다.
+  </small>
+</details>
   </main>
 
   <script>
