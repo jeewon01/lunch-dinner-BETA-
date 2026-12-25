@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light dark" />
+  <title>이화여고 실시간 급식표 - 최적화 버전</title>
+
+  <style>
+    :root {
+      color-scheme: light;
+      --page-background: #edf4fb;
+      --card-background: #ffffff;
+      --text-color: #172333;
+      --muted-background: #e7eef6;
+      --button-background: #dce8f5;
+      --button-text: #172333;
+      --border-color: #c9d6e4;
+      --shadow-color: rgb(20 40 60 / 12%);
+    }
+
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --page-background: #000000;
+      --card-background: #101010;
+      --text-color: #f4f4f4;
+      --muted-background: #1c1c1c;
+      --button-background: #292929;
+      --button-text: #ffffff;
+      --border-color: #454545;
+      --shadow-color: rgb(0 0 0 / 45%);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        color-scheme: dark;
+        --page-background: #000000;
+        --card-background: #101010;
+        --text-color: #f4f4f4;
+        --muted-background: #1c1c1c;
+        --button-background: #292929;
+        --button-text: #ffffff;
+        --border-color: #454545;
+        --shadow-color: rgb(0 0 0 / 45%);
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      padding: 24px;
+      display: grid;
+      place-items: center;
+      background: var(--page-background);
+      color: var(--text-color);
+      font-family: "Noto Sans KR", system-ui, sans-serif;
+    }
+
+    .card {
+      width: min(100%, 400px);
+      padding: 24px;
+      background: var(--card-background);
+      border: 1px solid var(--border-color);
+      border-radius: 20px;
+      box-shadow: 0 8px 20px var(--shadow-color);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.25rem;
+    }
+
+    h2 {
+      margin: 22px 0 10px;
+      font-size: 1.1rem;
+    }
+
+    .theme-toggle {
+      min-height: 44px;
+      padding: 8px 12px;
+      border: 1px solid var(--border-color);
+      border-radius: 999px;
+      background: var(--button-background);
+      color: var(--button-text);
+      font: inherit;
+      cursor: pointer;
+    }
+
+    .theme-toggle:focus-visible {
+      outline: 3px solid #4b8bd8;
+      outline-offset: 3px;
+    }
+
+    .date {
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: var(--muted-background);
+      text-align: center;
+      font-size: 0.95rem;
+    }
+
+    ul {
+      min-height: 1.5em;
+      margin: 0;
+      padding-left: 1.25em;
+    }
+
+    li {
+      margin: 6px 0;
+      line-height: 1.5;
+    }
+
+    @media (max-width: 420px) {
+      body {
+        padding: 16px;
+      }
+
+      .card {
+        padding: 20px;
+      }
+
+      .card-header {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+    }
+  </style>
+
+  <script>
+    (() => {
+      let savedTheme = null;
+
+      try {
+        savedTheme = localStorage.getItem("meal-theme");
+      } catch (error) {
+        // 저장소를 사용할 수 없어도 기본 테마로 표시합니다.
+      }
+
+      const prefersDark =
+        window.matchMedia?.("(prefers-color-scheme: dark)").matches;
+
+      const initialTheme =
+        savedTheme === "dark" || savedTheme === "light"
+          ? savedTheme
+          : prefersDark
+            ? "dark"
+            : "light";
+
+      document.documentElement.dataset.theme = initialTheme;
+    })();
+  </script>
+</head>
+
+<body>
+  <main class="card">
+    <header class="card-header">
+      <h1>이화여고 급식 알리미</h1>
+      <button
+        class="theme-toggle"
+        id="theme-toggle"
+        type="button"
+      >다크 모드로 전환</button>
+    </header>
+
+    <div class="date" id="date-display"></div>
+
+    <section aria-labelledby="lunch-heading">
+      <h2 id="lunch-heading">🍽 중식</h2>
+      <ul id="lunch-list"></ul>
+    </section>
+
+    <section aria-labelledby="dinner-heading">
+      <h2 id="dinner-heading">🍽 석식</h2>
+      <ul id="dinner-list"></ul>
+    </section>
+  </main>
+
+  <script>
+    const themeButton = document.getElementById("theme-toggle");
+
+    function setTheme(theme, savePreference = false) {
+      const isDark = theme === "dark";
+      document.documentElement.dataset.theme = theme;
+      themeButton.textContent = isDark ? "라이트 모드" : "다크 모드로 전환";
+
+      if (savePreference) {
+        try {
+          localStorage.setItem("meal-theme", theme);
+        } catch (error) {
+          // 저장 실패 시에도 현재 화면 테마는 바뀝니다.
+        }
+      }
+    }
+
+    setTheme(document.documentElement.dataset.theme);
+
+    themeButton.addEventListener("click", () => {
+      const currentTheme = document.documentElement.dataset.theme;
+      setTheme(currentTheme === "dark" ? "light" : "dark", true);
+    });
+
+    const KEY = "YOUR_NEIS_API_KEY";
+    const OFFICE = "B10";
+    const SCHOOL = "7010227";
+    const today = new Date();
+
+    function formatDate(date) {
+      return date.getFullYear().toString()
+        + String(date.getMonth() + 1).padStart(2, "0")
+        + String(date.getDate()).padStart(2, "0");
+    }
+
+    function displayDate(date) {
+      return `${date.getFullYear()}년 ${date.getMonth() + 1}월 ${date.getDate()}일`;
+    }
+
+    function parseDishes(dish) {
+      return dish
+        ? dish.split("<br/>").map(item =>
+            item.replace(/\([^)]*\)/g, "").trim()
+          )
+        : ["급식 정보 없음"];
+    }
+
+    async function fetchMeals(date) {
+      const ymd = formatDate(date);
+      const cacheKey = `green-code-meals:${ymd}`;
+      const cacheDuration = 6 * 60 * 60 * 1000;
+
+      // 같은 날짜의 급식 결과가 6시간 이내에 저장돼 있으면 재사용합니다.
+      try {
+        const cached = JSON.parse(localStorage.getItem(cacheKey) || "null");
+
+        if (
+          cached &&
+          cached.meals &&
+          Date.now() - cached.savedAt < cacheDuration
+        ) {
+          return cached.meals;
+        }
+      } catch (error) {
+        // 저장소를 사용할 수 없으면 API에서 다시 불러옵니다.
+      }
+
+      // 식사 구분을 요청 주소에서 빼서 하루치 데이터를 한 번에 받습니다.
+      const url =
+        `https://open.neis.go.kr/hub/mealServiceDietInfo?KEY=${KEY}&Type=json`
+        + `&pIndex=1&pSize=10`
+        + `&ATPT_OFCDC_SC_CODE=${OFFICE}`
+        + `&SD_SCHUL_CODE=${SCHOOL}`
+        + `&MLSV_YMD=${ymd}`;
+
+      try {
+        const response = await fetch(url);
+
+        if (!response.ok) {
+          throw new Error(`NEIS 요청 실패: ${response.status}`);
+        }
+
+        const json = await response.json();
+        const rows = json.mealServiceDietInfo?.[1]?.row || [];
+
+        const lunchRow = rows.find(
+          row => String(row.MMEAL_SC_CODE) === "2"
+        );
+
+        const dinnerRow = rows.find(
+          row => String(row.MMEAL_SC_CODE) === "3"
+        );
+
+        const meals = {
+          lunch: parseDishes(lunchRow?.DDISH_NM || ""),
+          dinner: parseDishes(dinnerRow?.DDISH_NM || "")
+        };
+
+        try {
+          localStorage.setItem(
+            cacheKey,
+            JSON.stringify({
+              savedAt: Date.now(),
+              meals
+            })
+          );
+        } catch (error) {
+          // 저장에 실패해도 이번 화면에는 급식 정보를 표시합니다.
+        }
+
+        return meals;
+      } catch (error) {
+        console.error(error);
+
+        return {
+          lunch: ["불러오기 오류"],
+          dinner: ["불러오기 오류"]
+        };
+      }
+    }
+
+    function showMeals(listElement, meals) {
+      listElement.replaceChildren();
+
+      meals.forEach(item => {
+        const listItem = document.createElement("li");
+        listItem.textContent = item;
+        listElement.appendChild(listItem);
+      });
+    }
+
+    async function loadTodayMeals() {
+      document.getElementById("date-display").textContent =
+        displayDate(today);
+
+      const meals = await fetchMeals(today);
+
+      showMeals(document.getElementById("lunch-list"), meals.lunch);
+      showMeals(document.getElementById("dinner-list"), meals.dinner);
+    }
+
+    loadTodayMeals();
+  </script>
+</body>
+</html>
